@@ -36,3 +36,12 @@ Thumbs.db
 
 # Serena files
 .serena/
+
+# Skills are part of the project. Un-ignore them: a global ~/.gitignore may
+# exclude .claude/ wholesale.
+!.claude/
+!.claude/skills/
+!.claude/skills/**
+
+# ...but local settings stay personal.
+.claude/settings.local.json
