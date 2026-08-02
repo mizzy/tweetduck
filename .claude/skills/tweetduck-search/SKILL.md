@@ -1,6 +1,6 @@
 ---
 name: tweetduck-search
-description: Search the user's Twitter/X archive stored in a DuckDB database via the tweetduck CLI. Use when asked about their past tweets — what they said about a topic, when they first mentioned something, who they replied to, tweet statistics over time, or links and images they posted.
+description: Search the user's Twitter/X archive stored in a DuckDB database via the tweetduck CLI, building the database from an archive ZIP in ~/Downloads first if it does not exist yet. Use when asked about their past tweets — what they said about a topic, when they first mentioned something, who they replied to, tweet statistics over time, or links and images they posted.
 ---
 
 # Searching the Twitter archive
@@ -9,6 +9,38 @@ The archive lives in a DuckDB file built by `tweetduck import`. Query it with th
 `tweetduck` CLI. The database is always opened read-only, so no query can damage it.
 
 Pass `--db <path>` if the database is not `tweets.duckdb` in the working directory.
+
+## Setup — if the database does not exist yet
+
+Only needed when `tweets.duckdb` is missing. Check first; if it is there, skip
+straight to searching.
+
+```bash
+# 1. Build the CLI if the binary is missing
+[ -x ./tweetduck ] || go build -o tweetduck .
+
+# 2. Find the most recent archive (named twitter-YYYY-MM-DD-<hash>.zip)
+ls -1 ~/Downloads/twitter-*.zip | sort | tail -1
+
+# 3. Import it — takes ~15s for 30k tweets
+./tweetduck import -a "$(ls -1 ~/Downloads/twitter-*.zip | sort | tail -1)" -d tweets.duckdb
+```
+
+The filename embeds the export date, so `sort | tail -1` picks the newest export
+rather than the most recently downloaded file.
+
+Handle these cases rather than guessing:
+
+- **No ZIP in `~/Downloads`** — stop and tell the user; the archive has to be
+  requested from X and downloaded first. Do not search other directories at random.
+- **Several ZIPs** — the newest is normally right, but say which one was used, since
+  an older export silently means missing recent tweets.
+- **Import fails** — re-run with `--verbose`. Do not fall back to reading the ZIP
+  directly.
+
+Re-running the import against an existing database is safe: rows are inserted with
+`INSERT OR IGNORE`, so a newer archive tops up the database without duplicating
+anything. It does not remove tweets that were deleted upstream.
 
 ## Pick the right command
 
